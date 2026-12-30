@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\RelationshipService;
+
+// Each link retains the parent set of its family record. Never derive it from a label.
+$relations = Registry::container()->get(RelationshipService::class);
+require __DIR__ . '/path.phtml';
+$focus = $record->xref();
+$people = [$focus => $record];
+$groups = [];
+foreach (['up' => $record->childFamilies(), 'down' => $record->spouseFamilies(),
+          'upper' => $record->childStepFamilies(), 'lower' => $record->spouseStepFamilies()] as $kind => $families) {
+    foreach ($families as $family) {
+        if (!$family->canShow() || isset($groups[$family->xref()])) continue;
+        $parents = $children = [];
+        foreach ($family->spouses() as $person) {
+            if (!$person->canShow()) continue;
+            $people[$person->xref()] = $person;
+            $parents[] = $person->xref();
+        }
+        foreach ($family->children() as $person) {
+            if (!$person->canShow()) continue;
+            $people[$person->xref()] = $person;
+            $children[] = $person->xref();
+        }
+        if (!$parents || count($parents) + count($children) < 2) continue;
+        if ($kind === 'up' && !in_array($focus, $children, true)) continue;
+        if ($kind === 'down' && !in_array($focus, $parents, true)) continue;
+        $groups[$family->xref()] = compact('parents','children','kind','family');
+    }
+}
+if (!$groups) return;
+$onHome = isset($homeTree);
+$top = $middle = $bottom = $links = $other = [];
+$middle[] = $focus;
+$mainUnion = false;
+$partner = null;
+foreach ($groups as $g) {
+    ['kind'=>$kind,'parents'=>$adults,'children'=>$kids] = $g;
+    if ($kind === 'up' && !$top) {
+        $top = $adults;
+        $middle = array_merge(array_diff($kids, [$focus]), $middle);
+    } elseif ($kind === 'down' && !$mainUnion) {
+        $mainUnion = true;
+        $partner = array_values(array_diff($adults, [$focus]))[0] ?? null;
+        if ($partner !== null) $middle[] = $partner;
+        $bottom = $kids;
+    } elseif ($kind === 'upper' && !$kids && count($adults) === 2 && count(array_intersect($top,$adults)) === 1) {
+        $extra = array_values(array_diff($adults,$top))[0];
+        if (in_array($top[0], $adults, true)) array_unshift($top, $extra);
+        elseif (in_array(end($top), $adults, true)) $top[] = $extra;
+        else { $other[] = $g; continue; }
+    } elseif ($kind === 'lower' && $partner !== null && $adults === [$partner] && count($kids) === 1) {
+        $bottom[] = $kids[0];
+    } else {
+        $other[] = $g;
+        continue;
+    }
+    $links[] = $g;
+}
+$draw = static function (array $rows, array $families) use ($people, $record, $focus, $relations, $onHome): void {
+    $edges = array_map(static fn ($g) => [$g['parents'], $g['children']], $families);
+    $rows = array_filter($rows);
+    if (!$edges) return;
+    ?>
+    <div class="kin-scroll" tabindex="0" role="region" aria-label="<?= I18N::translate('Family tree') ?>">
+        <div class="kin-tree" data-edges="<?= e(json_encode($edges, JSON_THROW_ON_ERROR)) ?>">
+            <svg aria-hidden="true"></svg>
+            <?php foreach ($rows as $level => $ids) : ?>
+                <div class="kin-generation" data-level="<?= $level ?>">
+                <?php foreach (array_unique($ids) as $id) :
+                    $person = $people[$id];
+                    $media = $person->findHighlightedMediaFile();
+                    $role = $id === $focus ? '' : $relations->getCloseRelationshipName($record, $person);
+                ?>
+                    <a class="kin-person" data-person="<?= e($id) ?>" href="<?= e($id === $focus && !$onHome ? '#fr-record' : $person->url()) ?>" <?= $id === $focus ? 'aria-current="true"' : '' ?>>
+                        <?php if ($media) : ?>
+                            <img alt="" loading="lazy" src="<?= e($media->imageUrl(130,130,'crop')) ?>">
+                        <?php endif ?>
+                        <span class="kin-text"><span class="kin-role"><?= $role ?></span>
+                        <strong><?= $person->fullName() ?></strong>
+                        <span class="kin-years"><?= $person->lifespan() ?></span></span>
+                    </a>
+                <?php endforeach ?>
+                </div>
+            <?php endforeach ?>
+        </div>
+    </div>
+    <?php
+};
+?>
+<div class="kin-controls">
+    <h3><?= I18N::translate('Family tree') ?></h3>
+    <button type="button" class="btn btn-link" id="kin-mode" data-more="<?= e(I18N::translate('Show all')) ?>" data-less="<?= e(I18N::translate('Collapse')) ?>" aria-pressed="false" hidden><?= I18N::translate('Families') ?></button>
+</div>
+<?php $draw([$top,$middle,$bottom],$links); ?>
+<?php if ($other) : ?>
+    <div class="kin-others">
+    <?php foreach ($other as $g) : ?>
+        <section>
+            <h4><?php $showPath($record, $g['family'], $relations, $g['kind'], $g['kind'] === 'up' ? $record->getChildFamilyLabel($g['family']) : I18N::translate('Family')) ?></h4>
+            <?php foreach ($g['family']->facts(['MARR','DIV']) as $event) : if (!trim(strip_tags($event->date()->display() . $event->place()->fullName()))) continue; ?>
+                <div class="fr-event"><?= $event->label() ?> <?= $event->date()->display() ?> <?= $event->place()->fullName() ?></div>
+            <?php endforeach ?>
+            <?php $draw([$g['parents'],$g['children']],[$g]); ?>
+        </section>
+    <?php endforeach ?>
+    </div>
+<?php endif ?>

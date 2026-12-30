@@ -1,0 +1,37 @@
+# Fricke Stammbaum
+
+An optional theme for [webtrees](https://github.com/fisharebest/webtrees) that lets you follow one family at a time. Tap a relative to put them in the middle of the tree. Choose **Overview** to open the original interactive chart.
+
+<img src="screenshots/clara.png" width="300" alt="Clara with her parents above, her husband and daughter below, and a link to nine siblings"> <img src="screenshots/menu.png" width="300" alt="Full-screen menu with expandable chart and list sections">
+
+The theme also changes individual and family pages, the home page, media galleries, surname lists, charts and the review of pending changes. The example records are fictional.
+
+## Try it on your own tree
+
+Tested with webtrees 2.2.6. Try a staging copy first. Other versions and third-party modules that replace the same templates may behave differently.
+
+1. Download **fricke_register-1.5.1.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.5.1).
+2. Extract it under your webtrees installation's `modules_v4/` directory. Check that the path is `modules_v4/fricke_register/module.php`. If you cloned this repository, copy just the `fricke_register` directory. Keep that folder name.
+3. In the webtrees control panel, enable **Fricke Stammbaum** under **Modules → Themes**. Keep your current theme as the default.
+4. Choose **Fricke Stammbaum** from the theme menu. On small screens, open **Menu → Theme**. If the theme selector is disabled, check your site settings.
+5. Check a public record as a guest and a private record as an authorized user. Try long names, multiple partners and a family with several children.
+
+To revert, select your old theme and disable Fricke Stammbaum. The module needs no database migration or changes to core files.
+
+## Make it yours
+
+Start with the color variables in `resources/register.css`. The theme name appears in `module.php`. The site title comes from your tree. The standalone chart uses `views/explore.phtml`. Profile diagrams use `views/tree.phtml` and `resources/kin.js`. The mobile navigation lives in `resources/navigation.js`.
+
+Some custom labels have English, German and Spanish variants. Others fall back to English. The profile's interactive tab still uses the original chart.
+
+![Laura and Alina share a father in this fictional example](screenshots/laura.png)
+
+Please use invented examples in bug reports. Leave out personal records, account information and private photographs.
+
+## License and credits
+
+The theme is available under the [GNU General Public License, version 3 or later](LICENSE.md), like webtrees. SPDX identifier `GPL-3.0-or-later`.
+
+Copyright © 2026 Elkin Fricke. Includes templates adapted from [webtrees 2.2.6](https://github.com/fisharebest/webtrees/tree/2.2.6), copyright the webtrees development team. This is an independent project. The software comes without warranty.
+
+Bricolage Grotesque, Inter and JetBrains Mono retain their respective copyrights and SIL Open Font License 1.1 terms in [fonts.css](fricke_register/resources/fonts.css).

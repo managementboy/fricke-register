@@ -1,0 +1,11 @@
+<?php
+declare(strict_types=1);
+
+echo view('::modules/lifespans-chart/chart', compact('dir','end_year','lifespans','max_rows','start_year','subtitle'));
+?>
+<ul class="fr-life-key">
+    <?php foreach ($lifespans as $span) : ?>
+        <li><a href="<?= e($span->individual->url()) ?>"><?= $span->individual->fullName() ?></a>
+            <span><?= $span->individual->lifespan() ?></span></li>
+    <?php endforeach ?>
+</ul>

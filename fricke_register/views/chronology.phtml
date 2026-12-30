@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Individual;
+
+?>
+<div class="fr-chronology">
+<?php foreach ($indifacts as $event) :
+    $owner = $event->record();
+    $date = $event->date();
+?>
+    <article>
+        <div class="fr-when"><?= $date->display() ?></div>
+        <div>
+            <h3><?= $event->label() ?></h3>
+            <a href="<?= e($owner->url()) ?>"><?= $owner->fullName() ?></a>
+            <?php if ($event->place()->gedcomName() !== '') : ?>
+                <div><?= $event->place()->fullName() ?></div>
+            <?php endif ?>
+        </div>
+    </article>
+<?php endforeach ?>
+<?php if (!count($indifacts)) : ?><p><?= I18N::translate('No results found') ?></p><?php endif ?>
+</div>
+<?php if (count($indifacts)) : ?>
+<details class="fr-time-scale">
+    <summary><?= I18N::translate('Chart') ?></summary>
+    <?php foreach ($individuals as $n => $person) : if (!$person->getBirthDate()->isOK()) continue; ?>
+        <label><input type="checkbox" name="agebar<?= $n ?>" onclick="$('#agebox<?= $n ?>').toggle();">
+            <?= I18N::translate('Show an age cursor') ?> · <?= $person->fullName() ?></label>
+    <?php endforeach ?>
+    <div class="fr-time-original">
+        <?= view('::modules/timeline-chart/chart', compact('baseyear','bheight','birthdays','birthmonths','birthyears','indifacts','individuals','placements','scale','topyear')) ?>
+    </div>
+</details>
+<?php endif ?>

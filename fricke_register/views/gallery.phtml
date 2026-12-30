@@ -1,0 +1,51 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+
+$slides = [];
+foreach ($items as [$media, $event]) {
+    if (!$media->canShow()) continue;
+    foreach ($media->mediaFiles() as $file) {
+        $context = $event;
+        $title = trim($file->title());
+        if (in_array(mb_strtolower($title), ['media object','media','medienobjekt','objeto multimedia',mb_strtolower(I18N::translate('Media object'))], true)) $title = '';
+        if ($title === '' && !$file->isExternal()) {
+            $stem = pathinfo(str_replace('\\','/',$file->filename()), PATHINFO_FILENAME);
+            if (preg_match('/\p{L}{3}/u', $stem) && !preg_match('/^(?:(?:img|dscf?|pxl|scan|image|photo|whatsapp image|screenshot|file|p|mvimg)[_ -]*\d|[a-f0-9-]{15,}$|media[ _-]?object$)/i', $stem)) {
+                $title = trim(str_replace('_',' ', $stem));
+            }
+        }
+        if ($title === '') { $title = $context; $context = ''; }
+        $type = $file->mimeType();
+        $kind = $file->isImage() ? 'image' : explode('/', $type)[0];
+        if ($file->isExternal() || !in_array($kind, ['image','audio','video'], true)) $kind='file';
+        $slides[] = compact('file','media','context','title','type','kind');
+    }
+}
+if (!$slides) return;
+?>
+<div class="fr-gallery" data-previous="<?= e(I18N::translate('previous')) ?>" data-next="<?= e(I18N::translate('next')) ?>" data-close="<?= e(I18N::translate('Close')) ?>" data-zoom="<?= e(I18N::translate('Zoom in')) ?>" data-fit="<?= e(I18N::translate('Zoom out')) ?>">
+    <?php foreach ($slides as $index => $slide) :
+        ['file'=>$file,'media'=>$media,'title'=>$caption,'context'=>$context,'type'=>$type,'kind'=>$kind] = $slide;
+        $src = $file->isExternal() ? $media->url() : $file->downloadUrl('inline');
+        $label = $caption ?: I18N::translate('Media') . ' ' . ($index + 1);
+    ?>
+        <figure class="fr-print <?= $file->isPendingDeletion() ? 'wt-old' : ($file->isPendingAddition() ? 'wt-new' : '') ?>">
+            <a class="fr-preview" data-kind="<?= e($kind) ?>" href="<?= e($src) ?>" aria-label="<?= e($label) ?>">
+                <?php if ($kind === 'image') : ?>
+                    <img loading="lazy" decoding="async" alt="<?= e($caption) ?>" src="<?= e($file->imageUrl(720, 600, 'contain')) ?>">
+                <?php elseif ($kind === 'video') : ?>
+                    <video muted playsinline preload="metadata" src="<?= e($src) ?>"></video>
+                    <span class="fr-play">▶</span>
+                <?php else : ?>
+                    <span class="fr-format"><?= view('icons/mime', ['type'=>$type]) ?> <?= e(strtoupper(explode('/', $type, 2)[1] ?? $type)) ?></span>
+                <?php endif ?>
+            </a>
+            <figcaption>
+                <span><strong><?= e($caption) ?></strong><?php if ($context && $caption !== $context) : ?><small><?= e($context) ?></small><?php endif ?></span>
+                <a class="fr-info" href="<?= e($media->url()) ?>" title="<?= e(I18N::translate('Details')) ?>" aria-label="<?= e(I18N::translate('Details') . ' · ' . $label) ?>"><?= view('icons/information') ?></a>
+            </figcaption>
+        </figure>
+    <?php endforeach ?>
+</div>

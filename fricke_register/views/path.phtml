@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+
+$showPath = static function ($origin, $unit, $service, $kind, $fallback) {
+    if (!$origin->canShow() || !$unit->canShow()) return;
+    $members = $unit->spouses()->filter(static fn($p) => $p->canShow())->keyBy(static fn($p) => $p->xref());
+    $steps = [$origin];
+    if ($kind === 'upper' || $kind === 'lower') {
+        $roots = $kind === 'upper' ? $origin->childFamilies() : $origin->spouseFamilies();
+        foreach ($roots as $root) {
+            if (!$root->canShow()) continue;
+            foreach ($root->spouses() as $parent) {
+                if ($members->has($parent->xref())) {
+                    $steps[] = $parent;
+                    $members->forget($parent->xref());
+                    break 2;
+                }
+            }
+        }
+        if (count($steps) === 2 && $members->count() === 1) $steps[] = $members->first();
+    } elseif ($kind === 'down') {
+        $members->forget($origin->xref());
+        if ($members->count() === 1) $steps[] = $members->first();
+    }
+    ?>
+    <a class="fr-path" href="<?= e($unit->url()) ?>">
+    <?php if (count($steps) === 1) : ?>
+        <?= $fallback ?>
+    <?php else : ?>
+        <?php foreach ($steps as $i => $person) : ?>
+            <span><?php if ($i) : ?><small><?= $service->getCloseRelationshipName($steps[$i-1], $person) ?> →</small> <?php endif ?><?= $person->fullName() ?></span>
+        <?php endforeach ?>
+    <?php endif ?>
+    </a>
+    <?php
+};

@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Module\AbstractIndividualListModule;
+
+if (!$module instanceof AbstractIndividualListModule) {
+    echo view('::lists/surnames-table', compact('families','module','order','params','surnames','tree'));
+    return;
+}
+$countLabel = I18N::translate($families ? 'Spouses' : 'Individuals');
+?>
+<section class="fr-directory">
+    <div class="fr-index-tools">
+        <label><?= I18N::translate('Search') ?>
+            <input type="search" class="form-control" placeholder="<?= e(I18N::translate('Surname')) ?>">
+        </label>
+        <label><?= I18N::translate('Sort by') ?>
+            <select class="form-select">
+                <option value="az"><?= I18N::translate('Surname') ?> ↑</option>
+                <option value="za"><?= I18N::translate('Surname') ?> ↓</option>
+                <option value="most"><?= $countLabel ?> ↓</option>
+                <option value="least"><?= $countLabel ?> ↑</option>
+            </select>
+        </label>
+        <output aria-live="polite"><b><?= count($surnames) ?></b> <?= I18N::translate("Surnames") ?></output>
+    </div>
+    <ul class="fr-index">
+    <?php foreach ($surnames as $key => $variants) : ?>
+        <li data-count="<?= array_sum($variants) ?>">
+            <?php foreach ($variants as $variant => $count) :
+                $unknown = $variant === Individual::NOMEN_NESCIO;
+                $href = $module->listUrl($tree, ($unknown ? ['alpha'=>'@'] : ['surname'=>$key]) + $params);
+                $name = $unknown ? I18N::translateContext('Unknown surname', '…') : ($variant === '' ? $key : $variant);
+            ?>
+                <a href="<?= e($href) ?>"><span><?= e((string)$name) ?></span><span><?= I18N::number($count) ?> <small class="visually-hidden"><?= $countLabel ?></small></span></a>
+            <?php endforeach ?>
+            <?php if (count($variants)>1) : ?><div><?= I18N::translate('Total') ?> · <?= I18N::number(array_sum($variants)) ?></div><?php endif ?>
+        </li>
+    <?php endforeach ?>
+    </ul>
+    <p hidden><?= I18N::translate('No results found') ?></p>
+</section>

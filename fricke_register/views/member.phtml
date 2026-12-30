@@ -1,0 +1,23 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+if (!$person->canShow()) {
+    echo $person->fullName();
+    return;
+}
+$image = $person->findHighlightedMediaFile();
+?>
+<a class="fr-member-name" href="<?= e($person->url()) ?>">
+    <?php if ($image) : ?><img loading="lazy" alt="" src="<?= e($image->imageUrl(100, 100, 'crop')) ?>"><?php endif ?>
+    <span><?= $person->fullName() ?><small><?= $person->lifespan() ?></small></span>
+</a>
+<?php foreach (['BIRT','DEAT'] as $tag) : ?>
+    <?php foreach ($person->facts([$tag]) as $event) : ?>
+        <div class="fr-vital">
+            <span><?= $event->label() ?></span>
+            <?= $event->date()->display() ?>
+            <?= $event->place()->fullName() ?>
+        </div>
+    <?php endforeach ?>
+<?php endforeach ?>

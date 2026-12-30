@@ -1,0 +1,106 @@
+<?php
+// Adapted from webtrees 2.2.6, © webtrees developers, GPL-3.0-or-later.
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Contracts\TimestampInterface;
+use Fisharebest\Webtrees\GedcomRecord;
+use Fisharebest\Webtrees\Http\RequestHandlers\MessagePage;
+use Fisharebest\Webtrees\Http\RequestHandlers\PendingChangesAcceptChange;
+use Fisharebest\Webtrees\Http\RequestHandlers\PendingChangesAcceptTree;
+use Fisharebest\Webtrees\Http\RequestHandlers\PendingChangesRejectChange;
+use Fisharebest\Webtrees\Http\RequestHandlers\PendingChangesRejectTree;
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Tree;
+
+/**
+ * @var array<array<object{
+ *     xref:string,
+ *     change_id:string,
+ *     old_gedcom:string|null,
+ *     new_gedcom:string|null,
+ *     change_time:TimestampInterface,
+ *     record:GedcomRecord,
+ *     user_name:string,
+ *     real_name:string
+ * }>>                       $changes
+ * @var int                  $count
+ * @var string               $title
+ * @var Tree                 $tree
+ * @var string               $url
+ */
+
+?>
+
+<h2 class="wt-page-title">
+    <?= $title ?>
+    <?php if ($count > count($changes)) : ?>
+        — <?= I18N::translate('Showing %1$s to %2$s of %3$s', I18N::number(1), I18N::number(count($changes)), I18N::number($count)) ?>
+    <?php endif ?>
+</h2>
+
+<?php if ($changes === []) : ?>
+    <p>
+        <?= I18N::translate('There are no pending changes.') ?>
+    </p>
+    <p>
+        <a class="btn btn-primary" href="<?= e($url) ?>">
+            <?= I18N::translate('continue') ?>
+        </a>
+    </p>
+<?php endif ?>
+
+<?php if ($changes) : ?>
+<div class="fr-review">
+    <label class="fr-review-search"><?= I18N::translate('Search') ?>
+        <input type="search" class="form-control" placeholder="<?= e(I18N::translate('Name')) ?>">
+    </label>
+    <p hidden><?= I18N::translate('No results found') ?></p>
+    <?php foreach ($changes as $change) : ?>
+        <section>
+            <h3><a href="<?= e($change[0]->record->url()) ?>"><?= $change[0]->record->fullName() ?></a></h3>
+            <?php foreach ($change as $record_change) : ?>
+            <article>
+                <div class="fr-byline">
+                    <a href="<?= e(route(MessagePage::class, ['to' => $record_change->user_name, 'subject' => I18N::translate('Pending changes') . ' - ' . strip_tags($record_change->record->fullName()), 'body' => $record_change->record->url(), 'tree' => $tree->name()])) ?>" title="<?= I18N::translate('Send a message') ?>">
+                            <?= e($record_change->real_name) ?> - <?= e($record_change->user_name) ?>
+                        </a>
+                    <?= view('components/datetime', ['timestamp' => $record_change->change_time]) ?>
+                </div>
+                <?php foreach ($record_change->record->facts() as $fact) :
+                    if (str_ends_with($fact->tag(), ':CHAN') || !($fact->isPendingAddition() || $fact->isPendingDeletion())) continue;
+                    $added = $fact->isPendingAddition();
+                    $text = trim(strip_tags($fact->summary()));
+                    if (str_ends_with($fact->tag(), ':NOTE')) $text = preg_replace('/^[^:：]+[:：]\s*/u', '', $text);
+                ?>
+                    <div class="fr-diff <?= $added ? 'fr-in' : 'fr-out' ?>">
+                        <strong><?= $added ? I18N::translate('Added') : I18N::translate('Removed') ?></strong>
+                        <div><?= $text ?></div>
+                    </div>
+                <?php endforeach ?>
+                <div class="fr-actions">
+                    <button type="button" class="btn btn-primary" data-wt-post-url="<?= e(route(PendingChangesAcceptChange::class, ['tree' => $tree->name(), 'xref' => $record_change->xref, 'change' => $record_change->change_id])) ?>">
+                            <?= I18N::translate('Accept') ?>
+                        </button>
+                    <button type="button" class="btn btn-secondary" data-wt-post-url="<?= e(route(PendingChangesRejectChange::class, ['tree' => $tree->name(), 'xref' => $record_change->xref, 'change' => $record_change->change_id])) ?>">
+                            <?= I18N::translate('Reject') ?>
+                        </button>
+                </div>
+            </article>
+            <?php endforeach ?>
+        </section>
+    <?php endforeach ?>
+</div>
+<details class="fr-bulk">
+    <summary><?= I18N::translate('All changes') ?></summary>
+    <div class="d-flex justify-content-between">
+        <button type="button" class="btn btn-primary" data-wt-post-url="<?= e(route(PendingChangesAcceptTree::class, ['tree' => $tree->name(), 'n' => count($changes)])) ?>">
+            <?= I18N::translate('Accept all changes') ?>
+        </button>
+
+        <button type="button" class="btn btn-secondary" data-wt-post-url="<?= e(route(PendingChangesRejectTree::class, ['tree' => $tree->name()])) ?>" data-wt-confirm="<?= I18N::translate('Are you sure you want to reject all the changes to this family tree?') ?>">
+            <?= I18N::translate('Reject all changes') ?>
+        </button>
+    </div>
+</details>
+<?php endif ?>

@@ -1,0 +1,96 @@
+<?php
+// Adapted from webtrees 2.2.6, © webtrees developers, GPL-3.0-or-later.
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Fact;
+use Fisharebest\Webtrees\Gedcom;
+use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Individual;
+use Illuminate\Support\Collection;
+
+/**
+ * @var bool                 $can_edit
+ * @var Collection<int,Fact> $clipboard_facts
+ * @var Collection<int,Fact> $facts
+ * @var Individual           $individual
+ */
+
+$items = [];
+foreach ($facts as $fact) {
+    if (!$fact->record()->canShow()) continue;
+    $private = PHP_INT_MAX;
+    foreach (explode("\n", $fact->gedcom()) as $line) {
+        if (!preg_match('/^(\d+) (\w+) (.*)$/', $line, $parts)) continue;
+        $depth = (int) $parts[1];
+        if ($depth <= $private) $private = PHP_INT_MAX;
+        if ($depth >= $private || !preg_match('/^@(' . Gedcom::REGEX_XREF . ')@$/', $parts[3], $id)) continue;
+        $linked = Registry::gedcomRecordFactory()->make($id[1], $individual->tree());
+        if (!$linked || !$linked->canShow()) {
+            $private = $depth;
+            continue;
+        }
+        if ($parts[2] !== 'OBJE' || !$linked instanceof \Fisharebest\Webtrees\Media) continue;
+        $context = $depth > 1 ? trim(strip_tags($fact->label() . ' ' . $fact->date()->display())) : '';
+        $items[$id[1]] ??= [$linked, $context];
+        if ($context !== '') $items[$id[1]][1] = $context;
+    }
+}
+?>
+<div class="wt-tab-media">
+    <?php if ($items) : ?>
+        <?= view('_fricke_register_::gallery', compact('items')) ?>
+        <details class="fr-media-more"><summary><?= I18N::translate('Details') ?></summary>
+    <?php endif ?>
+    <section class="fr-entries">
+        <article>
+            <div>
+                <label>
+                    <input id="show-level-2-media" type="checkbox" data-bs-toggle="collapse" data-bs-target=".wt-level-two-media" data-wt-persist="level-two-media" autocomplete="off">
+                    <?= I18N::translate('Show all media') ?>
+                </label>
+            </div>
+        </article>
+
+        <?php foreach ($facts as $fact) : ?>
+            <?php if (str_ends_with($fact->tag(), ':OBJE')) : ?>
+                <?= view('_fricke_register_::entry', ['fact' => $fact, 'record' => $individual]) ?>
+            <?php else : ?>
+                <?php
+                if ($fact->isPendingAddition()) {
+                    $styleadd = 'wt-new ';
+                } elseif ($fact->isPendingDeletion()) {
+                    $styleadd = 'wt-old ';
+                } else {
+                    $styleadd = '';
+                }
+                ?>
+
+                <article class="wt-level-two-media collapse">
+                    <header class="rela <?= $styleadd ?>">
+                        <?= $fact->label() ?>
+                        <?= view('fact-edit-links', ['fact' => $fact, 'url' => $fact->record()->url() . '#tab-media']) ?>
+                    </header>
+
+                    <div class="<?= $styleadd ?>">
+                        <?php if (preg_match_all('/\n([2-4] OBJE .*)/', $fact->gedcom(), $matches, PREG_SET_ORDER) > 0) : ?>
+                            <?php foreach ($matches as $match) : ?>
+                                <?= view('fact-gedcom-fields', ['gedcom' => $match[1], 'parent' => $fact->tag(), 'tree' => $fact->record()->tree()]) ?>
+                            <?php endforeach ?>
+                        <?php endif ?>
+                    </div>
+                </article>
+            <?php endif ?>
+        <?php endforeach ?>
+
+        <?php if ($facts->isEmpty()) : ?>
+            <article>
+                <div>
+                    <?= I18N::translate('There are no media objects for this individual.') ?>
+                </div>
+            </article>
+        <?php endif ?>
+    </section>
+    <?php if ($items) : ?></details><?php endif ?>
+</div>

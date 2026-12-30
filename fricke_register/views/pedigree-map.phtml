@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+
+if (empty($data['features'])) {
+    $message = match (substr(I18N::languageTag(),0,2)) {
+        'de' => 'Für diese Auswahl sind keine Geburtsorte mit Koordinaten verzeichnet.',
+        'es' => 'No hay lugares de nacimiento con coordenadas en esta selección.',
+        default => 'No birthplaces in this selection have coordinates to plot.',
+    };
+    echo '<p class="fr-map-empty">' . e($message) . '</p>';
+    return;
+}
+require __DIR__ . '/map-config.phtml';
+echo view('::modules/pedigree-map/chart', compact('data','leaflet_config'));

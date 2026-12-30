@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Gedcom;
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\ChartService;
+
+echo view('::modules/pedigree-map/page', compact('module','title','tree','individual','generations','minimum_generations','maximum_generations','map'));
+$ancestors = Registry::container()->get(ChartService::class)->sosaStradonitzAncestors($individual, $generations);
+$seen = [];
+?>
+<section class="fr-places">
+    <h3><?= I18N::translate('Birthplaces') ?></h3>
+    <?php foreach ($ancestors as $ancestor) :
+        if (!$ancestor->canShow() || isset($seen[$ancestor->xref()])) continue;
+        $birthday = $ancestor->facts(Gedcom::BIRTH_EVENTS, true)->first(static fn ($fact) => $fact->place()->gedcomName() !== '');
+        if (!$birthday) continue;
+        $seen[$ancestor->xref()] = true;
+    ?>
+        <div><a href="<?= e($ancestor->url()) ?>"><?= $ancestor->fullName() ?></a>
+        <span><?= $birthday->date()->display() ?></span>
+        <span><?= $birthday->place()->fullName() ?></span></div>
+    <?php endforeach ?>
+    <?php if (!$seen) : ?><p><?= I18N::translate('No results found') ?></p><?php endif ?>
+</section>

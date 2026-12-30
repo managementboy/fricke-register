@@ -1,0 +1,4 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/map-config.phtml';
+echo view('::modules/place-hierarchy/map', compact('data','leaflet_config'));

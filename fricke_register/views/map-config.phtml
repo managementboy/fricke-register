@@ -1,0 +1,12 @@
+<?php
+declare(strict_types=1);
+// Only the site origin is needed to identify the application to the tile service.
+$leaflet_config = json_decode(json_encode($leaflet_config, JSON_THROW_ON_ERROR), false, 512, JSON_THROW_ON_ERROR);
+foreach ($leaflet_config->mapProviders as $provider) {
+    foreach ($provider->children as $layer) {
+        if (in_array($layer->url ?? '', ['https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png','https://tile.openstreetmap.org/{z}/{x}/{y}.png'], true)) {
+            $layer->url = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+            $layer->referrerPolicy = 'origin';
+        }
+    }
+}

@@ -1,0 +1,54 @@
+<?php
+// Derived from webtrees 2.2.6 individual-page.phtml, © webtrees developers, GPL-3.0-or-later.
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+$navigator = $sidebars->first(static fn ($sidebar) => $sidebar->name() === 'family_nav');
+$sidebars = $sidebars->reject(static fn ($sidebar) => $sidebar->name() === 'family_nav');
+?>
+<?= view('individual-page-pending', compact('record')) ?>
+<div class="fr-tools">
+
+    <?php if ($record->canEdit()) : ?>
+        <?= view('individual-page-menu', compact('can_upload_media', 'clipboard_facts', 'record', 'shares')) ?>
+    <?php endif ?>
+</div>
+<div class="fr-heading">
+    <div class="fr-person">
+        <?php if ($individual_media->isNotEmpty()) : ?>
+            <div class="fr-photo">
+                <?= $individual_media->first()->displayImage(320, 320, 'crop', ['class' => 'img-fluid']) ?>
+            </div>
+        <?php endif ?>
+        <div>
+            <h2 class="fr-name"><?= $record->fullName() ?></h2>
+            <div class="fr-dates"><?= $record->lifespan() ?> <?= $age ?></div>
+            <?php if ($record->canShow()) : ?>
+                <?php foreach (['Birth' => [$record->getBirthDate(),$record->getBirthPlace()], 'Death' => [$record->getDeathDate(),$record->getDeathPlace()]] as $event => [$date,$place]) :
+                    if (trim(strip_tags($date->display() . $place->fullName())) === "") continue; ?>
+                    <div class="fr-event"><small><?= I18N::translate($event) ?></small> <?= $date->display() ?> <?= $place->fullName() ?></div>
+                <?php endforeach ?>
+                <?php if (Fisharebest\Webtrees\Auth::isAdmin()) : foreach ($users as $user) : ?>
+                    <a href="<?= e(route(Fisharebest\Webtrees\Http\RequestHandlers\UserListPage::class, ['filter'=>$user->email()])) ?>"><?= e($user->userName()) ?></a>
+                <?php endforeach; endif ?>
+            <?php endif ?>
+        </div>
+    </div>
+</div>
+<div class="fr-identity">
+    <?= view('individual-page-names', compact('record')) ?>
+    <?php if ($can_upload_media && $record->canEdit()) : ?>
+        <a href="<?= e(route(Fisharebest\Webtrees\Http\RequestHandlers\AddNewFact::class, ['tree'=>$record->tree()->name(),'xref'=>$record->xref(),'fact'=>'OBJE'])) ?>">+ <?= I18N::translate('Media') ?></a>
+    <?php endif ?>
+</div>
+<?php if ($navigator && $record->canShow()) require __DIR__ . '/tree.phtml'; ?>
+<div id="fr-record">
+    <?php if ($tabs->isNotEmpty()) : ?>
+        <?= view('individual-page-tabs', compact('record','tabs')) ?>
+    <?php endif ?>
+    <?php if ($sidebars->isNotEmpty()) : ?>
+        <?= view('individual-page-sidebars', compact('record','sidebars')) ?>
+    <?php endif ?>
+</div>
+<?= view('modals/ajax') ?>
+<?= view('modals/shares', ['shares' => $shares, 'title' => I18N::translate('Share') . ' — ' . $record->fullName()]) ?>

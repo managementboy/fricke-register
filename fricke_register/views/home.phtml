@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Http\RequestHandlers\IndividualPage;
+use Fisharebest\Webtrees\I18N;
+
+$record = $tree->significantIndividual(Auth::user());
+$visible = $record->canShow() && $record->xref() !== 'I';
+$homeTree = true;
+?>
+<section class="fr-landing">
+    <div class="fr-finder" data-route="<?= e(route(IndividualPage::class, ['tree'=>$tree->name(),'xref'=>'FRXREF'])) ?>">
+        <h2><label for="fr-jump"><?= I18N::translate('Find an individual') ?></label></h2>
+        <?= str_replace('&nbsp;', e(I18N::translate('Name')), view('components/select-individual', ['tree'=>$tree, 'name'=>'fr-jump'])) ?>
+        <nav class="fr-shortcuts"></nav>
+    </div>
+    <?php if ($visible) : ?>
+        <a class="fr-start" href="<?= e($record->url()) ?>">
+            <?php if ($portrait = $record->findHighlightedMediaFile()) : ?>
+                <img alt="" src="<?= e($portrait->imageUrl(320,320,'crop')) ?>">
+            <?php endif ?>
+            <div>
+                <h2><?= $record->fullName() ?></h2>
+                <div class="fr-dates"><?= $record->lifespan() ?></div>
+                <?= I18N::translate('View individual') ?> →
+            </div>
+        </a>
+    <?php endif ?>
+</section>
+<?php
+if ($visible) {
+    require __DIR__ . '/tree.phtml';
+    $items = [];
+    foreach ($people as $relative) {
+        $portrait = $relative->findHighlightedMediaFile();
+        if (!$portrait || !$portrait->isImage() || $portrait->isExternal()) continue;
+        $media = $portrait->media();
+        if (!$media->canShow()) continue;
+        $items[$media->xref()] ??= [$media, trim(strip_tags($relative->fullName()))];
+        if (count($items) >= 5) break;
+    }
+    if ($items) {
+        echo '<h3>' . I18N::translate('Media') . '</h3>';
+        require __DIR__ . '/gallery.phtml';
+    }
+}
+?>
+<?php if ($main_blocks->isNotEmpty() || $side_blocks->isNotEmpty()) : ?>
+    <details class="fr-register-blocks">
+        <summary><?= I18N::translate('Statistics') ?> · <?= I18N::translate('News') ?> · <?= I18N::translate('On this day') ?></summary>
+        <?= view('::tree-page', compact('main_blocks', 'side_blocks', 'tree')) ?>
+    </details>
+<?php endif ?>
