@@ -12,13 +12,17 @@ The theme also changes individual and family pages, the home page, media galleri
 
 ## Print reports
 
-On webtrees 2.2.9 with the TCPDF 7.1.5 adapter, PDF reports use the tree title, report name, print date, and page numbers. Individual and family reports use lighter rules and more space between entries. Pedigrees use orange lines to connect generations. Right-to-left reports and installations with TCPDF 6 keep the standard layout. The PDF changes require the Fricke theme to be active.
+Choose **PDF** in Reports. The theme lays out individual profiles, family groups, ancestor charts, narratives and registers from the elements webtrees generates for the current visitor. It keeps notes with their entries, numbers citations, and moves large branches to continuation pages. On charts, the number beside a parent identifies their position in the pedigree. The parents of person 5 are 10 and 11.
+
+See the fictional [family group](examples/family.pdf), [individual profile](examples/individual.pdf) and [pedigree](examples/pedigree.pdf).
+
+The PDF renderer targets webtrees 2.2.9 with the TCPDF 7.1.5 adapter used on elkin.de. TCPDF 6, third-party reports, right-to-left languages and other themes use the standard renderer. HTML exports use webtrees as before.
 
 ## Try it on your own tree
 
-Tested with webtrees 2.2.6. Try a staging copy first. Other versions and third-party modules that replace the same templates may behave differently.
+Tested with webtrees 2.2.9. Try a staging copy first. Other versions and third-party modules that replace the same templates may behave differently.
 
-1. Download **fricke_register-1.8.0.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.8.0).
+1. Download **fricke_register-1.9.0.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.9.0).
 2. Extract it under your webtrees installation's `modules_v4/` directory. Check that the path is `modules_v4/fricke_register/module.php`. If you cloned this repository, copy just the `fricke_register` directory. Keep that folder name.
 3. In the webtrees control panel, enable **Fricke Stammbaum** under **Modules → Themes**. Keep your current theme as the default.
 4. Choose **Fricke Stammbaum** from the theme menu. On small screens, open **Menu → Theme**. If the theme selector is disabled, check your site settings.

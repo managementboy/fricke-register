@@ -12,19 +12,18 @@ return new class extends WebtreesTheme implements ModuleCustomInterface {
 
     public function title(): string { return 'Fricke Stammbaum'; }
     public function customModuleAuthorName(): string { return 'elkin.de'; }
-    public function customModuleVersion(): string { return '1.8.0'; }
+    public function customModuleVersion(): string { return '1.9.0'; }
     public function resourcesFolder(): string { return __DIR__ . '/resources/'; }
     public function bootstrapColorScheme(): string { return 'dark'; }
 
     public function boot(): void
     {
-        // Only customize the TCPDF 7 report adapter. Leave other export engines alone.
-        if (($_GET['format'] ?? '') === 'PDF'
-            && !class_exists(\Fisharebest\Webtrees\Report\TcpdfWrapper::class, false)
-            && class_exists(\TCPDF::class) && !method_exists(\TCPDF::class, 'getRemainingWidth')
+        if (($_GET['format'] ?? '') === 'PDF' && class_exists(\TCPDF::class)
             && class_exists(\TCPDF_ENGINE::class, false)) {
-            require_once __DIR__ . '/print.php';
-            class_alias(\Fricke\PrintEdition::class, \Fisharebest\Webtrees\Report\TcpdfWrapper::class);
+            require_once __DIR__ . '/reports.php';
+            $container = \Fisharebest\Webtrees\Registry::container();
+            $handler = \Fisharebest\Webtrees\Http\RequestHandlers\ReportGenerate::class;
+            $container->set($handler, new \Fricke\PrintRequest($container->get($handler)));
         }
         View::registerNamespace($this->name(), __DIR__ . '/views/');
         View::registerCustomView('::individual-page', $this->name() . '::profile');
