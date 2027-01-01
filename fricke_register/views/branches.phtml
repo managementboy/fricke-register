@@ -27,6 +27,29 @@ $families = static function ($person, bool $up) {
 };
 $origins = $families($individual, true);
 $unions = $families($individual, false);
+// Count the longest visible path. Shared ancestors need only one traversal per request.
+$depths = [];
+$visiting = [$individual->xref() => true];
+$depth = static function ($person) use (&$depth, &$depths, &$visiting): int {
+    $id = $person->xref();
+    if (isset($depths[$id])) return $depths[$id];
+    $visiting[$id] = true;
+    $longest = 0;
+    foreach ($person->childFamilies() as $family) {
+        if (!$family->canShow()) continue;
+        foreach ($family->spouses() as $parent) {
+            if (isset($visiting[$parent->xref()]) || !$parent->canShow()) continue;
+            $longest = max($longest, 1 + $depth($parent));
+        }
+    }
+    unset($visiting[$id]);
+    return $depths[$id] = $longest;
+};
+[$singular,$plural,$above,$fold] = match (substr(I18N::languageTag(),0,2)) {
+    'de'=>['Generation','Generationen','Eltern von','Einklappen'],
+    'es'=>['generación','generaciones','Padres de','Cerrar'],
+    default=>['generation','generations','Parents of','Collapse'],
+};
 $card = static function ($person) use ($individual, $service, $url, $labels, $embedded) {
     $self = $individual->xref() === $person->xref();
     $photo = $person->canShow() ? $person->findHighlightedMediaFile() : null;
@@ -51,28 +74,33 @@ $card = static function ($person) use ($individual, $service, $url, $labels, $em
         <button type="button" data-step="start" disabled><?= $labels[1] ?></button>
     </div>
     <div class="ft-stage" tabindex="-1" aria-live="polite">
+        <div class="ft-ancestry" data-above="<?= e($above) ?>" data-fold="<?= e($fold) ?>">
         <?php foreach ($origins as [$family,$parents,$siblings]): ?>
-            <?php if (count($origins)>1): ?><a class="ft-caption" href="<?= e($family->url()) ?>"><?= $individual->getChildFamilyLabel($family) ?></a><?php endif ?>
-            <?php if ($parents): ?>
+            <?php if (!$parents) continue; ?>
+            <div class="ft-tier">
+                <?php if (count($origins)>1): ?><a class="ft-caption" href="<?= e($family->url()) ?>"><?= $individual->getChildFamilyLabel($family) ?></a><?php endif ?>
+                <div class="ft-expanded"></div>
+                <div class="ft-steps">
+                    <?php foreach ($parents as $parent):
+                        $count = $depth($parent);
+                        $name = trim(strip_tags($parent->fullName()));
+                        $label = $count . ' ' . ($count === 1 ? $singular : $plural);
+                    ?>
+                        <?php if ($count): ?>
+                            <button type="button" class="ft-up" aria-expanded="false" data-name="<?= e($name) ?>"
+                                aria-label="<?= e($above . ' ' . $name . ' · ' . $label) ?>"><?= e($label) ?></button>
+                        <?php else: ?><span></span><?php endif ?>
+                    <?php endforeach ?>
+                </div>
                 <div class="ft-parents">
                     <?php foreach ($parents as $parent) $card($parent) ?>
                 </div>
-            <?php endif ?>
+            </div>
         <?php endforeach ?>
+        </div>
         <?php $card($individual) ?>
         <div class="ft-options">
         <?php foreach ($origins as [$family,$parents,$siblings]): ?>
-            <?php foreach ($parents as $parent):
-                $previous = array_filter($families($parent,true),static fn($g)=>count($g[1])>0);
-                if (!$previous) continue;
-            ?>
-                <details>
-                    <summary><?= $labels[4] ?> · <span><?= $parent->fullName() ?></span></summary>
-                    <?php foreach ($previous as [$group,$elders]): ?>
-                        <div class="ft-list"><?php foreach ($elders as $elder) $card($elder) ?></div>
-                    <?php endforeach ?>
-                </details>
-            <?php endforeach ?>
             <?php if ($siblings): ?>
                 <details>
                     <summary><?= $labels[2] ?> (<?= count($siblings) ?>)<?php if (count($origins)>1): ?> · <?= $individual->getChildFamilyLabel($family) ?><?php endif ?></summary>

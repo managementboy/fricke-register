@@ -1,6 +1,6 @@
 # Fricke Stammbaum
 
-An optional theme for [webtrees](https://github.com/fisharebest/webtrees) that lets you follow one family at a time. Tap a relative to put them in the middle of the tree. Expand a branch to see grandparents, siblings or grandchildren. Use **Back** to retrace a step or **Start** to return to the first person.
+An optional theme for [webtrees](https://github.com/fisharebest/webtrees) that lets you follow one family at a time. Tap a relative to put them in the middle of the tree. The count above each parent shows the longest visible line beyond them. Tap the count to open one generation. Tap again to fold that branch. Each side opens independently. Use **Back** to retrace a step or **Start** to return to the first person.
 
 <img src="screenshots/clara.png" width="300" alt="Clara with her parents above, her husband and daughter below, and a link to nine siblings"> <img src="screenshots/menu.png" width="300" alt="Full-screen menu with expandable chart and list sections">
 
@@ -10,7 +10,7 @@ The theme also changes individual and family pages, the home page, media galleri
 
 Tested with webtrees 2.2.6. Try a staging copy first. Other versions and third-party modules that replace the same templates may behave differently.
 
-1. Download **fricke_register-1.6.0.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.6.0).
+1. Download **fricke_register-1.6.1.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.6.1).
 2. Extract it under your webtrees installation's `modules_v4/` directory. Check that the path is `modules_v4/fricke_register/module.php`. If you cloned this repository, copy just the `fricke_register` directory. Keep that folder name.
 3. In the webtrees control panel, enable **Fricke Stammbaum** under **Modules → Themes**. Keep your current theme as the default.
 4. Choose **Fricke Stammbaum** from the theme menu. On small screens, open **Menu → Theme**. If the theme selector is disabled, check your site settings.
@@ -24,7 +24,7 @@ Start with the color variables in `resources/register.css`. The theme name appea
 
 Some custom labels have English, German and Spanish variants. Others fall back to English. On a profile, the Tree shortcut takes you to the interactive diagram above the tabs. Changing the focus leaves the profile facts in place. Choose **View profile** to open a relative’s record.
 
-The profile now has one tree. The older screenshot in the 1.5.2 release shows the previous layout.
+<img src="screenshots/generations.png" width="320" alt="Two branches with two and three generations available above the parents. Two levels are open on the maternal side.">
 
 Please use invented examples in bug reports. Leave out personal records, account information and private photographs.
 

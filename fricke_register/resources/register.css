@@ -762,3 +762,27 @@ body:has(.modal.show,.offcanvas.show,input:is([type=text],[type=search],[type=em
 @media(max-width:600px){
 .ft-parents:has(img) .ft-person:not(:has(img))>span{margin-top:auto}
 }
+
+.ft-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.ft-steps:has(>:only-child){grid-template-columns:1fr}
+.ft-steps:not(:has(button)){display:none}
+.ft-browser .ft-up,.ft-browser .ft-fold{font-size:.875rem;gap:8px;justify-content:center;line-height:1.2}
+.ft-browser .ft-up{background:linear-gradient(to top,#272029,transparent);border-bottom:1px solid #995832;scroll-margin-top:12px}
+.ft-up:before,.ft-fold:after{content:'';flex:none;width:9px;height:9px;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:translateY(2px) rotate(45deg)}
+.ft-up[aria-expanded=true]:before,.ft-fold:after{transform:translateY(-2px) rotate(225deg)}
+.ft-browser .ft-up:is(:hover,[aria-expanded=true],:focus-visible){background:#39271f;color:#ffad78}
+.ft-browser .ft-up[aria-busy]{cursor:progress;opacity:.6}
+.ft-expanded-group{scroll-margin-top:10px;border-top:1px solid var(--wire)}
+.ft-browser .ft-fold{width:100%;justify-content:space-between;text-align:start;padding-inline:6px;color:var(--ink);font-weight:600}
+.ft-expanded-group>.ft-ancestry>.ft-tier>.ft-parents,.ft-tier:not(:last-child)>.ft-parents{padding-bottom:0}
+.ft-expanded-group>.ft-ancestry>.ft-tier>.ft-parents:after,.ft-tier:not(:last-child)>.ft-parents:after{height:2px;top:50%}
+.ft-expanded-group .ft-parents:has(>:only-child):after{display:none}
+.ft-expanded-group>.ft-ancestry{padding-bottom:10px}
+@media(max-width:370px){.ft-browser .ft-up{font-size:.8rem;gap:5px}}
+.ft-expanded-group>.ft-ancestry{position:relative;padding-bottom:18px}
+.ft-expanded:not(:has(>.ft-expanded-group:not([hidden])~.ft-expanded-group:not([hidden])))>.ft-expanded-group>.ft-ancestry:after{content:'';position:absolute;bottom:0;height:18px;left:var(--join,50%);width:2px;background:var(--wire)}
+.ft-expanded-group[data-side=left]{--join:calc(25% - 5px)}
+.ft-expanded-group[data-side=right]{--join:calc(75% + 5px)}
+.ft-expanded-group>.ft-ancestry>.ft-tier:last-child>.ft-parents:has(>:nth-child(2)):after{height:auto;top:50%}
+.ft-expanded-group>.ft-ancestry:before{content:'';position:absolute;bottom:17px;left:min(50%,var(--join,50%));right:calc(100% - max(50%,var(--join,50%)));height:2px;background:var(--wire)}
+.ft-expanded:has(>.ft-expanded-group:not([hidden])~.ft-expanded-group:not([hidden]))>.ft-expanded-group>.ft-ancestry:before{display:none}
