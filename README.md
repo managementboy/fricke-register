@@ -12,7 +12,7 @@ The theme also changes individual and family pages, the home page, media galleri
 
 Tested with webtrees 2.2.6. Try a staging copy first. Other versions and third-party modules that replace the same templates may behave differently.
 
-1. Download **fricke_register-1.7.0.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.7.0).
+1. Download **fricke_register-1.7.1.zip** from [Releases](https://github.com/managementboy/fricke-register/releases/tag/v1.7.1).
 2. Extract it under your webtrees installation's `modules_v4/` directory. Check that the path is `modules_v4/fricke_register/module.php`. If you cloned this repository, copy just the `fricke_register` directory. Keep that folder name.
 3. In the webtrees control panel, enable **Fricke Stammbaum** under **Modules → Themes**. Keep your current theme as the default.
 4. Choose **Fricke Stammbaum** from the theme menu. On small screens, open **Menu → Theme**. If the theme selector is disabled, check your site settings.

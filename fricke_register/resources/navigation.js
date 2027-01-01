@@ -1,4 +1,7 @@
 (() => {
+    for (const icon of document.head.querySelectorAll('link[data-fricke]')) {
+        document.head.querySelectorAll('link[rel="' + icon.rel + '"]:not([data-fricke])').forEach(old => old.remove());
+    }
     const nav = document.querySelector('.wt-primary-navigation');
     if (!nav || nav.dataset.register) return;
     nav.dataset.register = 'ready';

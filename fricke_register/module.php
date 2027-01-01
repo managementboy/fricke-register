@@ -12,7 +12,7 @@ return new class extends WebtreesTheme implements ModuleCustomInterface {
 
     public function title(): string { return 'Fricke Stammbaum'; }
     public function customModuleAuthorName(): string { return 'elkin.de'; }
-    public function customModuleVersion(): string { return '1.7.0'; }
+    public function customModuleVersion(): string { return '1.7.1'; }
     public function resourcesFolder(): string { return __DIR__ . '/resources/'; }
     public function bootstrapColorScheme(): string { return 'dark'; }
 
@@ -48,6 +48,10 @@ return new class extends WebtreesTheme implements ModuleCustomInterface {
         $tree = $request->getAttribute('tree');
         $root = $tree instanceof \Fisharebest\Webtrees\Tree ? $tree->significantIndividual(\Fisharebest\Webtrees\Auth::user()) : null;
         $picker = $root && !$root->canShow() ? $root->xref() : '';
+        View::push('styles');
+        echo '<link rel="icon" type="image/svg+xml" sizes="any" href="' . e($this->assetUrl('tie.svg')) . '" data-fricke>';
+        echo '<link rel="apple-touch-icon" sizes="180x180" href="' . e($this->assetUrl('tie.png')) . '" data-fricke>';
+        View::endpush();
         View::push('javascript');
         echo '<script defer src="' . e($this->assetUrl('navigation.js')) . '" data-picker="' . e($picker) . '" data-close="' . e(str_starts_with(I18N::languageTag(), 'de') ? 'Schließen' : I18N::translate('Close')) . '" data-enlarge="' . e(I18N::translate('Zoom in')) . '" data-reduce="' . e(I18N::translate('Zoom out')) . '" data-menu="' .
             e(\Fisharebest\Webtrees\I18N::translate('Menu')) . '"></script>';
