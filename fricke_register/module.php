@@ -12,7 +12,7 @@ return new class extends WebtreesTheme implements ModuleCustomInterface {
 
     public function title(): string { return 'Fricke Stammbaum'; }
     public function customModuleAuthorName(): string { return 'elkin.de'; }
-    public function customModuleVersion(): string { return '1.6.1'; }
+    public function customModuleVersion(): string { return '1.7.0'; }
     public function resourcesFolder(): string { return __DIR__ . '/resources/'; }
     public function bootstrapColorScheme(): string { return 'dark'; }
 

@@ -66,6 +66,33 @@ $card = static function ($person) use ($individual, $service, $url, $labels, $em
     </a>
     <?php
 };
+[$oneChild,$manyChildren,$below,$close] = match (substr(I18N::languageTag(),0,2)) {
+    'de'=>['Kind','Kinder','Kinder von','Schließen'],
+    'es'=>['hijo','hijos','Hijos de','Cerrar'],
+    default=>['child','children','Children of','Close'],
+};
+$down = static function ($person) use ($oneChild,$manyChildren,$below,$url,$embedded,$individual) {
+    $ids = [];
+    if ($person->canShow()) {
+        foreach ($person->spouseFamilies() as $family) {
+            if (!$family->canShow()) continue;
+            foreach ($family->children() as $child) {
+                if ($child->xref() !== $person->xref() && $child->canShow()) $ids[$child->xref()] = true;
+            }
+        }
+    }
+    $count = count($ids);
+    if (!$count) return;
+    $label = $count . ' ' . ($count === 1 ? $oneChild : $manyChildren);
+    $title = $below . ' ' . trim(strip_tags($person->fullName()));
+    ?>
+    <button type="button" class="ft-down" aria-haspopup="dialog" aria-label="<?= e($title . ' · ' . $label) ?>"
+        data-title="<?= e($title) ?>" data-children="<?= e($individual->xref() === $person->xref() ? '' : $url($person,$embedded ? 'Tab' : 'Chart')) ?>"><?= e($label) ?></button>
+    <?php
+};
+$relativeCard = static function ($person) use ($card,$down) {
+    ?><div class="ft-relative"><?php $card($person); $down($person) ?></div><?php
+};
 ?>
 <section class="ft-browser" aria-label="<?= e(I18N::translate('Interactive tree')) ?>" data-retry="<?= e($labels[7]) ?>">
     <div class="ft-tools">
@@ -73,6 +100,15 @@ $card = static function ($person) use ($individual, $service, $url, $labels, $em
         <button type="button" data-step="back" disabled>← <?= $labels[0] ?></button>
         <button type="button" data-step="start" disabled><?= $labels[1] ?></button>
     </div>
+    <dialog class="ft-drawer" aria-label="<?= e($manyChildren) ?>">
+        <div class="ft-bar">
+            <button type="button" class="ft-return">← <?= $labels[0] ?></button>
+            <span class="ft-position"></span>
+            <button type="button" class="ft-close"><?= $close ?> ×</button>
+        </div>
+        <h3 aria-live="polite"></h3>
+        <div class="ft-scroll" tabindex="0"></div>
+    </dialog>
     <div class="ft-stage" tabindex="-1" aria-live="polite">
         <div class="ft-ancestry" data-above="<?= e($above) ?>" data-fold="<?= e($fold) ?>">
         <?php foreach ($origins as [$family,$parents,$siblings]): ?>
@@ -95,16 +131,19 @@ $card = static function ($person) use ($individual, $service, $url, $labels, $em
                 <div class="ft-parents">
                     <?php foreach ($parents as $parent) $card($parent) ?>
                 </div>
+                <div class="ft-steps ft-below">
+                    <?php foreach ($parents as $parent): ?><div><?php $down($parent) ?></div><?php endforeach ?>
+                </div>
             </div>
         <?php endforeach ?>
         </div>
-        <?php $card($individual) ?>
+        <?php $card($individual); $down($individual) ?>
         <div class="ft-options">
         <?php foreach ($origins as [$family,$parents,$siblings]): ?>
             <?php if ($siblings): ?>
                 <details>
                     <summary><?= $labels[2] ?> (<?= count($siblings) ?>)<?php if (count($origins)>1): ?> · <?= $individual->getChildFamilyLabel($family) ?><?php endif ?></summary>
-                    <div class="ft-list"><?php foreach ($siblings as $sibling) $card($sibling) ?></div>
+                    <div class="ft-list"><?php foreach ($siblings as $sibling) $relativeCard($sibling) ?></div>
                 </details>
             <?php endif ?>
         <?php endforeach ?>
@@ -128,7 +167,7 @@ $card = static function ($person) use ($individual, $service, $url, $labels, $em
                 ?>
                 <details>
                     <summary><?= $labels[2] ?> · <?= $parent->fullName() ?> (<?= count($related) ?>)</summary>
-                    <div class="ft-list"><?php foreach ($related as $relative) $card($relative) ?></div>
+                    <div class="ft-list"><?php foreach ($related as $relative) $relativeCard($relative) ?></div>
                 </details>
             <?php endforeach ?>
         <?php endforeach ?>
@@ -137,23 +176,12 @@ $card = static function ($person) use ($individual, $service, $url, $labels, $em
         <?php foreach ($unions as [$family,$partners,$children]): ?>
             <section class="ft-unit">
                 <a class="ft-caption" href="<?= e($family->url()) ?>"><span><?= $labels[8] ?> · <?= $individual->fullName() ?> ↗</span></a>
-                <?php foreach ($partners as $partner) $card($partner) ?>
+                <?php foreach ($partners as $partner) $relativeCard($partner) ?>
                 <?php if ($children): ?>
                     <div class="ft-children">
                         <?php foreach ($children as $child): ?>
                             <div class="ft-child">
-                            <?php $card($child);
-                            $next = array_filter($families($child,false),static fn($g)=>count($g[2])>0);
-                            if ($next): ?>
-                                <details><summary><?= $labels[5] ?> · <?= $child->fullName() ?></summary>
-                                <?php foreach ($next as [$group,$mates,$grandchildren]): ?>
-                                    <div class="ft-list">
-                                        <a class="ft-caption" href="<?= e($group->url()) ?>"><?= $group->fullName() ?> ↗</a>
-                                        <?php foreach ($grandchildren as $grandchild) $card($grandchild) ?>
-                                    </div>
-                                <?php endforeach ?>
-                                </details>
-                            <?php endif ?>
+                                <?php $card($child); $down($child) ?>
                             </div>
                         <?php endforeach ?>
                     </div>

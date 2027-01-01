@@ -10,6 +10,108 @@
         return next;
     }
 
+    function childList(stage) {
+        const unique = new Map();
+        for (const row of stage.querySelectorAll(':scope > .ft-unions > .ft-unit > .ft-children > .ft-child')) {
+            const key = row.querySelector('.ft-person').dataset.branch;
+            if (!unique.has(key)) unique.set(key, row.cloneNode(true));
+        }
+        if (!unique.size) throw Error();
+        return [...unique.values()];
+    }
+
+    function openChildren(button) {
+        const panel = button.closest('.ft-browser');
+        const dialog = panel.querySelector('.ft-drawer');
+        const list = dialog.querySelector('.ft-scroll');
+        const title = dialog.querySelector('h3');
+        const back = dialog.querySelector('.ft-return');
+        const position = dialog.querySelector('.ft-position');
+        const stack = [];
+        let current;
+        let request = 0;
+
+        function updatePosition() {
+            const rows = list.querySelectorAll('.ft-child');
+            const bounds = list.getBoundingClientRect();
+            let first = 0, last = 0;
+            rows.forEach((row,index) => {
+                const rect = row.getBoundingClientRect();
+                if (rect.bottom <= bounds.top + 8 || rect.top >= bounds.bottom - 8) return;
+                first ||= index + 1;
+                last = index + 1;
+            });
+            position.textContent = last && (first > 1 || last < rows.length)
+                ? (first === last ? first : first + '–' + last) + ' / ' + rows.length : '';
+        }
+
+        function show(level) {
+            current = level;
+            back.disabled = !stack.length;
+            title.textContent = level.button.dataset.title;
+            list.replaceChildren(...level.rows);
+            list.scrollTop = level.offset || 0;
+            list.removeAttribute('aria-busy');
+            updatePosition();
+            (level.focus || list).focus({preventScroll:true});
+        }
+
+        async function descend(trigger) {
+            const token = ++request;
+            if (current) {
+                stack.push({...current,offset:list.scrollTop,focus:trigger});
+                current = null;
+            }
+            back.disabled = !stack.length;
+            title.textContent = trigger.dataset.title;
+            position.textContent = '';
+            list.textContent = '…';
+            list.setAttribute('aria-busy','true');
+            try {
+                const url = trigger.dataset.children;
+                const stage = url ? await readStage(url) : panel.querySelector('.ft-stage');
+                if (token !== request || !dialog.open) return;
+                show({button:trigger,rows:childList(stage)});
+            } catch {
+                if (token !== request || !dialog.open) return;
+                list.removeAttribute('aria-busy');
+                position.textContent = '';
+                const retry = document.createElement('button');
+                retry.type = 'button';
+                retry.textContent = panel.dataset.retry;
+                retry.onclick = () => descend(trigger);
+                list.replaceChildren(retry);
+                retry.focus();
+            }
+        }
+        back.onclick = () => {
+            if (!stack.length) return;
+            ++request;
+            show(stack.pop());
+        };
+        dialog.querySelector('.ft-close').onclick = () => dialog.close();
+        dialog.onclose = () => {
+            ++request;
+            list.replaceChildren();
+            observer.disconnect();
+            list.onscroll = back.onclick = dialog.onclick = dialog.onclose = null;
+        };
+        dialog.onclick = event => {
+            const next = event.target.closest('.ft-down');
+            if (next) descend(next);
+        };
+        const observer = new ResizeObserver(updatePosition);
+        observer.observe(list);
+        list.onscroll = updatePosition;
+        dialog.showModal();
+        descend(button);
+    }
+
+    document.addEventListener('click', event => {
+        const trigger = event.target.closest('.ft-stage .ft-down');
+        if (trigger) openChildren(trigger);
+    });
+
     const groups = new WeakMap();
     let serial = 0;
     document.addEventListener('click', async event => {
@@ -80,6 +182,7 @@
                 const next = await readStage(link.dataset.branch);
                 if (trail.length >= 24) trail.splice(1,1);
                 trail.push({stage,href:location.href});
+                link.closest('dialog')?.close();
                 stage.replaceWith(next);
                 if (standalone) history.replaceState(history.state,'',link.href);
             } catch {
