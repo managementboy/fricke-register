@@ -15,9 +15,10 @@ foreach (['up' => $record->childFamilies(), 'down' => $record->spouseFamilies(),
           'upper' => $record->childStepFamilies(), 'lower' => $record->spouseStepFamilies()] as $kind => $families) {
     foreach ($families as $family) {
         if (!$family->canShow() || isset($groups[$family->xref()])) continue;
+        $shared = $sharedAdults($record, $family, $kind);
         $parents = $children = [];
         foreach ($family->spouses() as $person) {
-            if (!$person->canShow()) continue;
+            if (!$person->canShow() || ($shared !== null && !isset($shared[$person->xref()]))) continue;
             $people[$person->xref()] = $person;
             $parents[] = $person->xref();
         }
@@ -29,7 +30,7 @@ foreach (['up' => $record->childFamilies(), 'down' => $record->spouseFamilies(),
         if (!$parents || count($parents) + count($children) < 2) continue;
         if ($kind === 'up' && !in_array($focus, $children, true)) continue;
         if ($kind === 'down' && !in_array($focus, $parents, true)) continue;
-        $groups[$family->xref()] = compact('parents','children','kind','family');
+        $groups[$family->xref()] = compact('parents','children','kind','family','shared');
     }
 }
 if (!$groups) return;
@@ -48,11 +49,6 @@ foreach ($groups as $g) {
         $partner = array_values(array_diff($adults, [$focus]))[0] ?? null;
         if ($partner !== null) $middle[] = $partner;
         $bottom = $kids;
-    } elseif ($kind === 'upper' && !$kids && count($adults) === 2 && count(array_intersect($top,$adults)) === 1) {
-        $extra = array_values(array_diff($adults,$top))[0];
-        if (in_array($top[0], $adults, true)) array_unshift($top, $extra);
-        elseif (in_array(end($top), $adults, true)) $top[] = $extra;
-        else { $other[] = $g; continue; }
     } elseif ($kind === 'lower' && $partner !== null && $adults === [$partner] && count($kids) === 1) {
         $bottom[] = $kids[0];
     } else {
@@ -101,8 +97,8 @@ $draw = static function (array $rows, array $families) use ($people, $record, $f
     <div class="kin-others">
     <?php foreach ($other as $g) : ?>
         <section>
-            <h4><?php $showPath($record, $g['family'], $relations, $g['kind'], $g['kind'] === 'up' ? $record->getChildFamilyLabel($g['family']) : I18N::translate('Family')) ?></h4>
-            <?php foreach ($g['family']->facts(['MARR','DIV']) as $event) : if (!trim(strip_tags($event->date()->display() . $event->place()->fullName()))) continue; ?>
+            <h4><?php $showPath($record, $g['family'], $relations, $g['kind'], $g['kind'] === 'up' ? $record->getChildFamilyLabel($g['family']) : I18N::translate('Family'), $g['shared']) ?></h4>
+            <?php foreach ($g['shared'] === null ? $g['family']->facts(['MARR','DIV']) : [] as $event) : if (!trim(strip_tags($event->date()->display() . $event->place()->fullName()))) continue; ?>
                 <div class="fr-event"><?= $event->label() ?> <?= $event->date()->display() ?> <?= $event->place()->fullName() ?></div>
             <?php endforeach ?>
             <?php $draw([$g['parents'],$g['children']],[$g]); ?>

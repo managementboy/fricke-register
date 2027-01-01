@@ -3,7 +3,23 @@ declare(strict_types=1);
 
 use Fisharebest\Webtrees\I18N;
 
-$showPath = static function ($origin, $unit, $service, $kind, $fallback) {
+// Only indirect branches can omit a former partner. Direct family links always take precedence.
+$sharedAdults = static function ($origin, $unit, $kind): ?array {
+    if (!in_array($kind, ['upper', 'lower'], true)) return null;
+    $event = $unit->facts(['ANUL', 'DIV', 'ENGA', 'MARR'], true)->last();
+    if (!in_array($event?->tag(), ['FAM:DIV', 'FAM:ANUL'], true)) return null;
+    $roots = $kind === 'upper' ? $origin->childFamilies() : $origin->spouseFamilies();
+    $ids = [];
+    foreach ($roots as $root) {
+        if (!$root->canShow()) continue;
+        foreach ($root->spouses() as $person) {
+            if ($person->canShow()) $ids[$person->xref()] = true;
+        }
+    }
+    return $ids;
+};
+
+$showPath = static function ($origin, $unit, $service, $kind, $fallback, $shared = null) {
     if (!$origin->canShow() || !$unit->canShow()) return;
     $members = $unit->spouses()->filter(static fn($p) => $p->canShow())->keyBy(static fn($p) => $p->xref());
     $steps = [$origin];
@@ -19,7 +35,7 @@ $showPath = static function ($origin, $unit, $service, $kind, $fallback) {
                 }
             }
         }
-        if (count($steps) === 2 && $members->count() === 1) $steps[] = $members->first();
+        if ($shared === null && count($steps) === 2 && $members->count() === 1) $steps[] = $members->first();
     } elseif ($kind === 'down') {
         $members->forget($origin->xref());
         if ($members->count() === 1) $steps[] = $members->first();

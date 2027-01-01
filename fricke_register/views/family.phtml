@@ -23,13 +23,18 @@ use Fisharebest\Webtrees\Services\RelationshipService;
  * @var string              $type
  */
 
+$shared = null;
+if (isset($branch)) {
+    require __DIR__ . '/path.phtml';
+    $shared = $sharedAdults($individual, $family, $branch);
+    if ($shared !== null && (!$family->canShow() || !$family->children()->contains(static fn($child) => $child->canShow()))) return;
+}
 ?>
 
 <section class="fr-household">
     <h3>
         <?php if (isset($branch)) :
-            require __DIR__ . '/path.phtml';
-            $showPath($individual, $family, $relationship_service, $branch, $label);
+            $showPath($individual, $family, $relationship_service, $branch, $label, $shared);
         else : ?>
             <a href="<?= e($family->url()) ?>"><?= $label ?></a>
         <?php endif ?>
@@ -37,6 +42,8 @@ use Fisharebest\Webtrees\Services\RelationshipService;
 
     
         <?php
+        $prev = new Date('');
+        if ($shared === null) {
         $found = false;
         foreach ($family->facts(['HUSB'], false, $fam_access_level) as $fact) {
             $found |= !$fact->isPendingDeletion();
@@ -118,7 +125,7 @@ use Fisharebest\Webtrees\Services\RelationshipService;
         <?php
         ///// MARR /////
         $found = false;
-        $prev  = new Date('');
+
         foreach ($family->facts(array_merge(Gedcom::MARRIAGE_EVENTS, Gedcom::DIVORCE_EVENTS), true) as $fact) {
             $found |= !$fact->isPendingDeletion();
             if ($fact->isPendingAddition()) {
@@ -164,6 +171,7 @@ use Fisharebest\Webtrees\Services\RelationshipService;
             <?php
         }
 
+        }
         ?>
         <div class="fr-children">
         <?php
@@ -224,7 +232,7 @@ use Fisharebest\Webtrees\Services\RelationshipService;
         } ?>
 
         </div>
-        <?php if ($family->canEdit()) : ?>
+        <?php if ($shared === null && $family->canEdit()) : ?>
             <article class="fr-actions">
                 <header>
                     <span class="visually-hidden"><?= I18N::translate('Children') ?></span>
