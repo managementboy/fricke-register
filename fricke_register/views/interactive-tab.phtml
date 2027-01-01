@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Auth;
+use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Validator;
+use Psr\Http\Message\ServerRequestInterface;
+
+// The webtrees tab handler has already checked the module and record permissions.
+$request = Registry::container()->get(ServerRequestInterface::class);
+$tree = Validator::attributes($request)->tree();
+$xref = Validator::queryParams($request)->isXref()->string('xref');
+$individual = Auth::checkIndividualAccess(Registry::individualFactory()->make($xref, $tree));
+$module = 'tree';
+$embedded = true;
+require __DIR__ . '/branches.phtml';

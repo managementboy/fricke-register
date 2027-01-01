@@ -1,0 +1,138 @@
+<?php
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Registry;
+use Fisharebest\Webtrees\Services\RelationshipService;
+
+$embedded = $embedded ?? false;
+$labels = match (substr(I18N::languageTag(), 0, 2)) {
+    'de' => ['Zurück','Startperson','Geschwister','Profil','Großeltern','Enkelkinder','Keine weiteren Personen sichtbar.','Erneut versuchen','Familie'],
+    'es' => ['Atrás','Inicio','Hermanos','Ver perfil','Abuelos','Nietos','No hay otros familiares visibles.','Volver a intentar','Familia'],
+    default => ['Back','Start','Siblings','View profile','Grandparents','Grandchildren','No other relatives are visible.','Try again','Family'],
+};
+$service = Registry::container()->get(RelationshipService::class);
+$url = static fn($person, $action) => route('module', ['module'=>$module, 'action'=>$action, 'tree'=>$tree->name(), 'xref'=>$person->xref()]);
+$families = static function ($person, bool $up) {
+    $result = [];
+    if (!$person->canShow()) return $result;
+    $visible = static fn($relative) => $relative->xref() !== $person->xref() && $relative->canShow();
+    foreach (($up ? $person->childFamilies() : $person->spouseFamilies()) as $family) {
+        if (!$family->canShow()) continue;
+        $parents = $family->spouses()->filter($visible)->all();
+        $children = $family->children()->filter($visible)->all();
+        if ($parents || $children) $result[] = [$family, $parents, $children];
+    }
+    return $result;
+};
+$origins = $families($individual, true);
+$unions = $families($individual, false);
+$card = static function ($person) use ($individual, $service, $url, $labels, $embedded) {
+    $self = $individual->xref() === $person->xref();
+    $photo = $person->canShow() ? $person->findHighlightedMediaFile() : null;
+    ?>
+    <a class="ft-person<?= $self ? ' ft-focus' : '' ?>" href="<?= e($self ? $person->url() : $url($person,'Chart')) ?>"
+        <?php if (!$self): ?>data-branch="<?= e($url($person,$embedded ? 'Tab' : 'Chart')) ?>"<?php endif ?>>
+        <?php if ($photo): ?><img loading="lazy" alt="" src="<?= e($photo->imageUrl(128,160,'crop')) ?>"><?php endif ?>
+        <span>
+            <?php if (!$self): ?><small><?= $service->getCloseRelationshipName($individual,$person) ?></small><?php endif ?>
+            <strong><?= $person->fullName() ?></strong>
+            <?php if ($person->canShow()): ?><span class="ft-years"><?= $person->lifespan() ?></span><?php endif ?>
+            <?php if ($self): ?><small><?= $labels[3] ?> ↗</small><?php endif ?>
+        </span>
+    </a>
+    <?php
+};
+?>
+<section class="ft-browser" aria-label="<?= e(I18N::translate('Interactive tree')) ?>" data-retry="<?= e($labels[7]) ?>">
+    <div class="ft-tools">
+        <h3><?= I18N::translate('Family tree') ?></h3>
+        <button type="button" data-step="back" disabled>← <?= $labels[0] ?></button>
+        <button type="button" data-step="start" disabled><?= $labels[1] ?></button>
+    </div>
+    <div class="ft-stage" tabindex="-1" aria-live="polite">
+        <?php foreach ($origins as [$family,$parents,$siblings]): ?>
+            <?php if (count($origins)>1): ?><a class="ft-caption" href="<?= e($family->url()) ?>"><?= $individual->getChildFamilyLabel($family) ?></a><?php endif ?>
+            <?php if ($parents): ?>
+                <div class="ft-parents">
+                    <?php foreach ($parents as $parent) $card($parent) ?>
+                </div>
+            <?php endif ?>
+        <?php endforeach ?>
+        <?php $card($individual) ?>
+        <div class="ft-options">
+        <?php foreach ($origins as [$family,$parents,$siblings]): ?>
+            <?php foreach ($parents as $parent):
+                $previous = array_filter($families($parent,true),static fn($g)=>count($g[1])>0);
+                if (!$previous) continue;
+            ?>
+                <details>
+                    <summary><?= $labels[4] ?> · <span><?= $parent->fullName() ?></span></summary>
+                    <?php foreach ($previous as [$group,$elders]): ?>
+                        <div class="ft-list"><?php foreach ($elders as $elder) $card($elder) ?></div>
+                    <?php endforeach ?>
+                </details>
+            <?php endforeach ?>
+            <?php if ($siblings): ?>
+                <details>
+                    <summary><?= $labels[2] ?> (<?= count($siblings) ?>)<?php if (count($origins)>1): ?> · <?= $individual->getChildFamilyLabel($family) ?><?php endif ?></summary>
+                    <div class="ft-list"><?php foreach ($siblings as $sibling) $card($sibling) ?></div>
+                </details>
+            <?php endif ?>
+        <?php endforeach ?>
+        <?php
+        $seen = [$individual->xref() => true];
+        foreach ($origins as [$family,$parents,$siblings]) {
+            foreach ($siblings as $sibling) $seen[$sibling->xref()] = true;
+        }
+        foreach ($origins as [$family,$parents,$siblings]):
+            foreach ($parents as $parent):
+                $related = [];
+                foreach ($parent->spouseFamilies() as $unit) {
+                    if (!$unit->canShow()) continue;
+                    foreach ($unit->children() as $relative) {
+                        if (!$relative->canShow() || isset($seen[$relative->xref()])) continue;
+                        $seen[$relative->xref()] = true;
+                        $related[] = $relative;
+                    }
+                }
+                if (!$related) continue;
+                ?>
+                <details>
+                    <summary><?= $labels[2] ?> · <?= $parent->fullName() ?> (<?= count($related) ?>)</summary>
+                    <div class="ft-list"><?php foreach ($related as $relative) $card($relative) ?></div>
+                </details>
+            <?php endforeach ?>
+        <?php endforeach ?>
+        </div>
+        <div class="ft-unions">
+        <?php foreach ($unions as [$family,$partners,$children]): ?>
+            <section class="ft-unit">
+                <a class="ft-caption" href="<?= e($family->url()) ?>"><span><?= $labels[8] ?> · <?= $individual->fullName() ?> ↗</span></a>
+                <?php foreach ($partners as $partner) $card($partner) ?>
+                <?php if ($children): ?>
+                    <div class="ft-children">
+                        <?php foreach ($children as $child): ?>
+                            <div class="ft-child">
+                            <?php $card($child);
+                            $next = array_filter($families($child,false),static fn($g)=>count($g[2])>0);
+                            if ($next): ?>
+                                <details><summary><?= $labels[5] ?> · <?= $child->fullName() ?></summary>
+                                <?php foreach ($next as [$group,$mates,$grandchildren]): ?>
+                                    <div class="ft-list">
+                                        <a class="ft-caption" href="<?= e($group->url()) ?>"><?= $group->fullName() ?> ↗</a>
+                                        <?php foreach ($grandchildren as $grandchild) $card($grandchild) ?>
+                                    </div>
+                                <?php endforeach ?>
+                                </details>
+                            <?php endif ?>
+                            </div>
+                        <?php endforeach ?>
+                    </div>
+                <?php endif ?>
+            </section>
+        <?php endforeach ?>
+        </div>
+        <?php if (!$origins && !$unions): ?><p><?= $labels[6] ?></p><?php endif ?>
+    </div>
+</section>

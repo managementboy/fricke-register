@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use Fisharebest\Webtrees\I18N;
+$interactive = $tabs->first(static fn ($tab) => $tab->name() === 'tree');
+$tabs = $tabs->reject(static fn ($tab) => $tab->name() === 'tree');
 $navigator = $sidebars->first(static fn ($sidebar) => $sidebar->name() === 'family_nav');
 $sidebars = $sidebars->reject(static fn ($sidebar) => $sidebar->name() === 'family_nav');
 ?>
@@ -41,7 +43,7 @@ $sidebars = $sidebars->reject(static fn ($sidebar) => $sidebar->name() === 'fami
         <a href="<?= e(route(Fisharebest\Webtrees\Http\RequestHandlers\AddNewFact::class, ['tree'=>$record->tree()->name(),'xref'=>$record->xref(),'fact'=>'OBJE'])) ?>">+ <?= I18N::translate('Media') ?></a>
     <?php endif ?>
 </div>
-<?php if ($navigator && $record->canShow()) require __DIR__ . '/tree.phtml'; ?>
+<?php if (($navigator || $interactive) && $record->canShow()) require __DIR__ . '/tree.phtml'; ?>
 <div id="fr-record">
     <?php if ($tabs->isNotEmpty()) : ?>
         <?= view('individual-page-tabs', compact('record','tabs')) ?>

@@ -80,6 +80,7 @@
         if(!source)return;
         const link=document.createElement('a');
         link.href=source.href;
+        if(index===0 && chart)link.dataset.treeShortcut='';
         if(index===0 ? exploring || location.hash==='#choose-tree' : link.href.split('#')[0]===location.href.split('#')[0])link.setAttribute('aria-current','page');
         addShortcut(link,labels?.[index]||source.textContent.trim(),path);
     }

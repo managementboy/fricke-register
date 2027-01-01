@@ -31,6 +31,10 @@ $homeTree = true;
 <?php
 if ($visible) {
     require __DIR__ . '/tree.phtml';
+    $people = [$record->xref() => $record];
+    foreach (array_merge($origins, $unions) as [, $adults, $children]) {
+        foreach (array_merge($adults, $children) as $relative) $people[$relative->xref()] = $relative;
+    }
     $items = [];
     foreach ($people as $relative) {
         $portrait = $relative->findHighlightedMediaFile();

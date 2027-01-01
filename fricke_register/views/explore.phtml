@@ -2,25 +2,16 @@
 declare(strict_types=1);
 
 use Fisharebest\Webtrees\I18N;
-use Fisharebest\Webtrees\Registry;
-use Fisharebest\Webtrees\Services\RelationshipService;
-use Fisharebest\Webtrees\View;
 
-$words = match (substr(I18N::languageTag(),0,2)) {
-    'de'=>['Stammbaum','Person wechseln','Gesamtansicht','Familie','Profil','Geschwister','Keine weiteren Personen sichtbar.'],
-    'es'=>['Árbol','Cambiar persona','Panorámica','Familia','Ver perfil','Hermanos','No hay otros familiares visibles.'],
-    default=>['Family tree','Change person','Overview','Family','View profile','Siblings','No other relatives are visible.'],
+$choose = match (substr(I18N::languageTag(),0,2)) {
+    'de'=>'Person wechseln',
+    'es'=>'Cambiar persona',
+    default=>'Change person',
 };
-$chart = static fn($p,$wide=false) => route('module', ['module'=>$module,'action'=>'Chart','xref'=>$p->xref(),'tree'=>$tree->name()] + ($wide ? ['canvas'=>'1'] : []));
-$wide = ($_GET['canvas'] ?? '') === '1';
 ?>
 <section class="fr-explorer">
-    <div class="fr-explorer-head">
-        <h2><?= $words[0] ?></h2>
-        <a href="<?= e($chart($individual,!$wide)) ?>"><?= $words[$wide ? 3 : 2] ?></a>
-    </div>
     <details class="fr-switch">
-        <summary><?= $words[1] ?></summary>
+        <summary><?= $choose ?></summary>
         <form method="post">
             <label for="xref" class="visually-hidden"><?= I18N::translate('Individual') ?></label>
             <div><?= view('components/select-individual', ['name'=>'xref','individual'=>$individual,'tree'=>$tree,'required'=>true]) ?></div>
@@ -28,71 +19,5 @@ $wide = ($_GET['canvas'] ?? '') === '1';
             <?= csrf_field() ?>
         </form>
     </details>
-<?php if ($wide): ?>
-    <div class="wt-page-content wt-chart wt-chart-interactive"><?= $html ?></div>
-    <?php View::push('javascript') ?>
-    <script><?= $js ?></script>
-    <?php View::endpush() ?>
-<?php else:
-    $service = Registry::container()->get(RelationshipService::class);
-    $node = static function ($p) use ($individual,$service,$chart,$words) {
-        $self = $p->xref() === $individual->xref();
-        $photo = $p->canShow() ? $p->findHighlightedMediaFile() : null;
-        ?>
-        <a class="fr-node <?= $self ? 'fr-center' : '' ?>" href="<?= e($self ? $p->url() : $chart($p)) ?>">
-            <?php if ($photo): ?><img alt="" src="<?= e($photo->imageUrl(150,180,'crop')) ?>"><?php endif ?>
-            <span>
-                <?php if (!$self): ?><small><?= $service->getCloseRelationshipName($individual,$p) ?></small><?php endif ?>
-                <strong><?= $p->fullName() ?></strong>
-                <?php if ($p->canShow()): ?><span class="fr-life"><?= $p->lifespan() ?></span><?php endif ?>
-                <?php if ($self): ?><small><?= $words[4] ?> ↗</small><?php endif ?>
-            </span>
-        </a>
-        <?php
-    };
-    $visible = static fn($p) => $p->canShow() && $p->xref() !== $individual->xref();
-    $up = $down = [];
-    if ($individual->canShow()) {
-        foreach (['up'=>$individual->childFamilies(),'down'=>$individual->spouseFamilies()] as $level=>$units) {
-            foreach ($units as $unit) {
-                if (!$unit->canShow()) continue;
-                $adults = $unit->spouses()->filter($visible)->all();
-                $kids = $unit->children()->filter($visible)->all();
-                if (!$adults && !$kids) continue;
-                if ($level==='up') $up[]=[$adults,$kids];
-                else $down[]=[$adults,$kids];
-            }
-        }
-    }
-    $row = static function ($members) use ($node) {
-        if (!$members) return;
-        echo '<div class="fr-pair">';
-        foreach ($members as $member) $node($member);
-        echo '</div>';
-    };
-    ?>
-    <div class="fr-lineage">
-        <div class="fr-units"><?php foreach ($up as [$parents,$siblings]): ?>
-            <div class="fr-origin">
-                <?php if (count($up)>1): ?><small class="fr-unit-name"><?= I18N::translate("Parents") ?> · <?= $individual->fullName() ?></small><?php endif ?>
-                <?php $row($parents) ?>
-                <?php if ($siblings): ?>
-                    <details class="fr-siblings">
-                        <summary><?= $words[5] ?> (<?= count($siblings) ?>)</summary>
-                        <?php $row($siblings) ?>
-                    </details>
-                <?php endif ?>
-            </div>
-        <?php endforeach ?></div>
-        <?php $node($individual) ?>
-        <div class="fr-units"><?php foreach ($down as [$partners,$children]): ?>
-            <div class="fr-descend">
-                <?php if (count($down)>1): ?><small class="fr-unit-name"><?= $words[3] ?> · <?= $individual->fullName() ?></small><?php endif ?>
-                <?php $row($partners) ?>
-                <?php if ($children): ?><div class="fr-children"><?php $row($children) ?></div><?php endif ?>
-            </div>
-        <?php endforeach ?></div>
-        <?php if (!$up && !$down): ?><p class="mt-3"><?= $words[6] ?></p><?php endif ?>
-    </div>
-<?php endif ?>
+    <?php require __DIR__ . '/branches.phtml'; ?>
 </section>

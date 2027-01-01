@@ -12,7 +12,7 @@ return new class extends WebtreesTheme implements ModuleCustomInterface {
 
     public function title(): string { return 'Fricke Stammbaum'; }
     public function customModuleAuthorName(): string { return 'elkin.de'; }
-    public function customModuleVersion(): string { return '1.5.2'; }
+    public function customModuleVersion(): string { return '1.6.0'; }
     public function resourcesFolder(): string { return __DIR__ . '/resources/'; }
     public function bootstrapColorScheme(): string { return 'dark'; }
 
@@ -39,6 +39,7 @@ return new class extends WebtreesTheme implements ModuleCustomInterface {
         View::registerCustomView('::family-page', $this->name() . '::household');
         View::registerCustomView('::tree-page', $this->name() . '::home');
         View::registerCustomView('::modules/interactive-tree/page', $this->name() . '::explore');
+        View::registerCustomView('::modules/interactive-tree/tab', $this->name() . '::interactive-tab');
     }
 
     public function stylesheets(): array
