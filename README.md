@@ -2,6 +2,8 @@
 
 An optional theme for [webtrees](https://github.com/fisharebest/webtrees) that lets you follow one family at a time. Tap a relative to put them in the middle of the tree. The count above each parent shows the longest visible line beyond them. Tap the count to open one generation. Tap again to fold that branch. Each side opens independently. Use **Back** to retrace a step or **Start** to return to the first person.
 
+[Why I redesigned my family tree to show one family at a time](https://elkin.de/i-opened-my-family-tree-and-couldnt-find-myself/?utm_source=github&utm_medium=readme&utm_campaign=fricke-register)
+
 Tap the count below a person to see their children. Scroll vertically through large families. Tap a child’s count to follow the next generation, or tap their name to center the tree on them. **Back** restores your place in the list. **Close** returns to the tree. Only children you can view count toward the total.
 
 <img src="screenshots/clara.png" width="300" alt="Clara with her parents above, her husband and daughter below, and a link to nine siblings"> <img src="screenshots/menu.png" width="300" alt="Full-screen menu with expandable chart and list sections">
